@@ -17,8 +17,8 @@
 <div class="booking-v2">
  <section class="panel stadium-panel">
   <div class="map-heading"><div><div class="eyebrow">PLAN DU STADE</div><h3>Choisissez votre tribune</h3><p class="muted">Survolez une zone pour l’identifier, puis cliquez pour choisir un siège.</p></div><span class="capacity">75 600 places · capacité cible annoncée</span></div>
-  <div class="stadium-photo-wrap">
-   <img class="stadium-photo" src="https://www.ttaudio.com/documents/23343603/31240802/Tangeri%2BNews_01.jpg/bdabcd68-4b03-c979-82ff-9a71593d00a3?t=1770048111770" alt="Vue intérieure du Grand Stade de Tanger">
+  <div class="stadium-photo-wrap" id="photoPanorama">
+   <img class="stadium-photo" id="stadiumPhoto" src="https://www.ttaudio.com/documents/23343603/31240802/Tangeri%2BNews_01.jpg/bdabcd68-4b03-c979-82ff-9a71593d00a3?t=1770048111770" alt="Vue intérieure du Grand Stade de Tanger">
    <div class="photo-hint">Déplacez la photo · molette pour zoomer</div><div class="photo-controls"><button type="button" id="photoMinus">−</button><button type="button" id="photoPlus">+</button><button type="button" id="photoReset">Reset</button></div><div class="photo-credit">Photo réelle · cadrage indicatif selon la tribune, pas une vue exacte du siège</div>
   </div>
   <div class="stadium-map-wrap">
@@ -60,6 +60,7 @@ const zones=[...document.querySelectorAll('#stadiumMap .zone')];
 const seatChooser=document.getElementById('seatChooser');
 let currentZone='',currentSeat=null,currentPrice=0;
 const photoWrap=document.getElementById('photoPanorama'),stadiumPhoto=document.getElementById('stadiumPhoto');
+if(!photoWrap || !stadiumPhoto) throw new Error('Photo viewer elements not found');
 let photoScale=1.12,photoX=0,photoY=0,photoDrag=false,photoStartX=0,photoStartY=0,photoOriginX=0,photoOriginY=0;
 function renderPhoto(){stadiumPhoto.style.transform='translate('+photoX+'px,'+photoY+'px) scale('+photoScale+')'}
 function resetPhoto(){photoScale=1.12;photoX=0;photoY=0;renderPhoto()}
