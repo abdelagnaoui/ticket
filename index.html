@@ -21,10 +21,12 @@ function refresh(){let p=+chosen.dataset.price,n=+qty.value;document.getElementB
 btns.forEach(b=>b.addEventListener('click',()=>{btns.forEach(x=>x.classList.remove('active'));b.classList.add('active');chosen=b;refresh()}));qty.addEventListener('change',refresh);
 document.getElementById('continue').onclick=()=>{document.getElementById('summary').textContent=qty.value+' place(s) · '+chosen.dataset.name+' · Total indicatif : '+(+chosen.dataset.price*+qty.value)+' MAD.';document.getElementById('modal').classList.add('show')};document.getElementById('close').onclick=()=>document.getElementById('modal').classList.remove('show');document.getElementById('modal').onclick=e=>{if(e.target.id==='modal')e.currentTarget.classList.remove('show')};refresh();
 </script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
 const host=document.getElementById('stadium3d');
+try {
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bb7c8);scene.fog=new THREE.Fog(0x9bb7c8,150,310);
 const camera=new THREE.PerspectiveCamera(48,1,0.1,500);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;host.appendChild(renderer.domElement);
@@ -63,4 +65,8 @@ function resize(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;
 function setView(name){let pos;if(/Nord/i.test(name))pos=[0,25,-92];else if(/Sud/i.test(name))pos=[0,25,92];else if(/Ouest/i.test(name))pos=[-112,23,0];else if(/Est/i.test(name))pos=[112,23,0];else pos=[112,25,0];camera.position.set(...pos);controls.target.set(0,4,0);controls.update()}
 window.setStadiumView=setView;document.getElementById('resetView').addEventListener('click',()=>setView(document.getElementById('sectorName').textContent));setView(document.getElementById('sectorName').textContent);
 function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
+} catch(error) {
+ console.error('3D viewer error:', error);
+ host.innerHTML = '<div style="height:100%;display:grid;place-items:center;padding:20px;text-align:center;color:#b8c9d9;font:13px Arial">La vue 3D n’a pas pu se charger. Vérifiez votre connexion puis actualisez la page.</div>';
+}
 </script></body></html>
