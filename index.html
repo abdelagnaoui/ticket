@@ -5,7 +5,7 @@
 
 .booking-v2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(310px,.8fr);gap:17px;align-items:start}
 .stadium-panel{min-width:0}.map-heading{display:flex;justify-content:space-between;gap:14px;align-items:start;margin-bottom:14px}.map-heading h3{margin:8px 0}.capacity{font-size:11px;color:#9db0c5;border:1px solid #35516c;border-radius:30px;padding:8px 11px;white-space:nowrap}
-.stadium-photo-wrap{height:260px;position:relative;border-radius:12px;overflow:hidden;background:#07121f}.stadium-photo{width:100%;height:100%;object-fit:cover;display:block}.photo-credit{position:absolute;bottom:8px;left:10px;background:#061522d9;padding:6px 9px;border-radius:6px;font-size:10px;color:#d5e3ed}
+.stadium-photo-wrap{height:clamp(300px,48vw,560px);position:relative;overflow:hidden;border-radius:12px;background:#07121f;cursor:grab;touch-action:none}.stadium-photo{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.12);transition:transform .45s ease,object-position .45s ease;user-select:none;-webkit-user-drag:none;pointer-events:none}.stadium-photo-wrap:active{cursor:grabbing}.photo-controls{position:absolute;right:10px;top:10px;display:flex;gap:6px}.photo-controls button{border:1px solid #ffffff70;background:#061522d9;color:white;border-radius:7px;padding:7px 10px;cursor:pointer}.photo-hint{position:absolute;left:10px;top:10px;background:#061522d9;color:#e6f3fb;border-radius:7px;padding:7px 10px;font-size:11px}.photo-credit{position:absolute;bottom:8px;left:10px;background:#061522d9;padding:6px 9px;border-radius:6px;font-size:10px;color:#d5e3ed}
 .stadium-map-wrap{margin-top:15px;background:#071725;border:1px solid #29425d;border-radius:13px;padding:8px;position:relative}#stadiumMap{display:block;width:100%;height:auto;max-height:390px}#stadiumMap .zone{fill:#2d7190;fill-opacity:.72;stroke:#9ed9ef;stroke-width:3;cursor:pointer;transition:.18s}#stadiumMap .zone:hover,#stadiumMap .zone.active{fill:#35c4ef;fill-opacity:1;stroke:#fff;stroke-width:5}#stadiumMap text{fill:#fff;font-size:18px;font-weight:800;pointer-events:none;letter-spacing:1px}#stadiumMap .field-label{font-size:16px;fill:#e8f7ed}.map-tip{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:#061522e8;border:1px solid #42627f;padding:7px 12px;border-radius:30px;font-size:11px;white-space:nowrap;pointer-events:none}
 .map-legend{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:12px;font-size:11px;color:#c1d0df}.legend-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}.available{background:#35c4ef}.selected{background:#36d399}
 .seat-panel h3{margin:9px 0}.seat-chooser{margin-top:15px;background:#081725;border:1px solid #29425d;border-radius:11px;padding:12px;min-height:130px}.seat-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:7px}.seat-btn{background:#173c56;border:1px solid #42647d;color:#eaf4fb;border-radius:6px;padding:8px 2px;font-size:11px;cursor:pointer}.seat-btn:hover,.seat-btn.active{background:#36c4ef;color:#062033;border-color:#b8f0ff}.seat-row{margin-bottom:10px}.seat-row small{display:block;color:#93aabd;margin-bottom:6px;font-size:10px}.empty-seats{color:#93aabd;font-size:12px;line-height:1.5}.seat-summary{display:flex;justify-content:space-between;gap:10px;margin-top:14px;padding:12px;background:#0a1b2b;border-radius:9px}.seat-summary strong{display:block;margin-top:5px;font-size:16px}.view{margin-top:15px;background:#081725;border:1px solid #29425d;border-radius:12px;padding:10px}.view img{display:block;width:100%;height:170px;object-fit:cover;border-radius:8px;margin-top:8px}.confirm:disabled{opacity:.45;cursor:not-allowed}
@@ -19,7 +19,7 @@
   <div class="map-heading"><div><div class="eyebrow">PLAN DU STADE</div><h3>Choisissez votre tribune</h3><p class="muted">Survolez une zone pour l’identifier, puis cliquez pour choisir un siège.</p></div><span class="capacity">75 600 places · capacité cible annoncée</span></div>
   <div class="stadium-photo-wrap">
    <img class="stadium-photo" src="https://www.ttaudio.com/documents/23343603/31240802/Tangeri%2BNews_01.jpg/bdabcd68-4b03-c979-82ff-9a71593d00a3?t=1770048111770" alt="Vue intérieure du Grand Stade de Tanger">
-   <div class="photo-credit">Photo du stade · visuel général, pas une vue de siège</div>
+   <div class="photo-hint">Déplacez la photo · molette pour zoomer</div><div class="photo-controls"><button type="button" id="photoMinus">−</button><button type="button" id="photoPlus">+</button><button type="button" id="photoReset">Reset</button></div><div class="photo-credit">Photo réelle · cadrage indicatif selon la tribune, pas une vue exacte du siège</div>
   </div>
   <div class="stadium-map-wrap">
    <svg id="stadiumMap" viewBox="0 0 900 430" role="img" aria-label="Plan interactif schématique des tribunes">
@@ -59,9 +59,24 @@
 const zones=[...document.querySelectorAll('#stadiumMap .zone')];
 const seatChooser=document.getElementById('seatChooser');
 let currentZone='',currentSeat=null,currentPrice=0;
+const photoWrap=document.getElementById('photoPanorama'),stadiumPhoto=document.getElementById('stadiumPhoto');
+let photoScale=1.12,photoX=0,photoY=0,photoDrag=false,photoStartX=0,photoStartY=0,photoOriginX=0,photoOriginY=0;
+function renderPhoto(){stadiumPhoto.style.transform='translate('+photoX+'px,'+photoY+'px) scale('+photoScale+')'}
+function resetPhoto(){photoScale=1.12;photoX=0;photoY=0;renderPhoto()}
+photoWrap.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;photoDrag=true;photoStartX=e.clientX;photoStartY=e.clientY;photoOriginX=photoX;photoOriginY=photoY;photoWrap.setPointerCapture(e.pointerId)});
+photoWrap.addEventListener('pointermove',e=>{if(!photoDrag)return;photoX=photoOriginX+e.clientX-photoStartX;photoY=photoOriginY+e.clientY-photoStartY;renderPhoto()});
+function endPhotoDrag(){photoDrag=false}
+photoWrap.addEventListener('pointerup',endPhotoDrag);photoWrap.addEventListener('pointercancel',endPhotoDrag);
+photoWrap.addEventListener('wheel',e=>{e.preventDefault();photoScale=Math.max(1,Math.min(3,photoScale+(e.deltaY<0?.12:-.12)));renderPhoto()},{passive:false});
+document.getElementById('photoPlus').onclick=()=>{photoScale=Math.min(3,photoScale+.2);renderPhoto()};
+document.getElementById('photoMinus').onclick=()=>{photoScale=Math.max(1,photoScale-.2);renderPhoto()};
+document.getElementById('photoReset').onclick=resetPhoto;
+const photoCrops={'Tribune Nord':{x:0,y:-24,z:1.22},'Tribune Sud':{x:0,y:20,z:1.22},'Tribune Est':{x:-22,y:0,z:1.28},'Tribune Ouest':{x:22,y:0,z:1.28}};
 const demoPrices={'Tribune Nord':120,'Tribune Sud':120,'Tribune Est':180,'Tribune Ouest':250};
 function chooseZone(zone){
  currentZone=zone;currentSeat=null;zones.forEach(z=>z.classList.toggle('active',z.dataset.zone===zone));
+ const crop=photoCrops[zone]||{x:0,y:0,z:1.2};photoScale=crop.z;photoX=crop.x;photoY=crop.y;renderPhoto();
+ document.getElementById('photoPanorama').scrollIntoView({behavior:'smooth',block:'center'});
  document.getElementById('mapTip').textContent=zone;
  document.getElementById('zoneTitle').textContent=zone;
  document.getElementById('zoneInfo').textContent='Sélectionnez une rangée, puis un siège. Tarifs fictifs de démonstration.';
